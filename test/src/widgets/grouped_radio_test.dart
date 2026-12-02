@@ -318,5 +318,65 @@ void main() {
         expect(radio.materialTapTargetSize, MaterialTapTargetSize.shrinkWrap);
       }
     });
+
+    testWidgets('centers the control in each option by default', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        _wrap(
+          GroupedRadio<int>(
+            options: const [
+              FormBuilderFieldOption(
+                key: ValueKey('tall'),
+                value: 1,
+                child: SizedBox(height: 100, width: 120, child: Text('Tall')),
+              ),
+            ],
+            orientation: OptionsOrientation.auto,
+            onChanged: (_) {},
+          ),
+        ),
+      );
+
+      final row = tester.widget<Row>(
+        find.ancestor(of: find.text('Tall'), matching: find.byType(Row)).first,
+      );
+      expect(row.crossAxisAlignment, CrossAxisAlignment.center);
+
+      final radio = tester.getRect(find.byType(Radio<int?>));
+      final label = tester.getRect(find.byKey(const ValueKey('tall')));
+      expect(radio.center.dy, moreOrLessEquals(label.center.dy, epsilon: 0.5));
+    });
+
+    testWidgets(
+      'crossAxisAlignment.start keeps the control at the top of a tall option',
+      (WidgetTester tester) async {
+        await tester.pumpWidget(
+          _wrap(
+            GroupedRadio<int>(
+              options: const [
+                FormBuilderFieldOption(
+                  key: ValueKey('tall'),
+                  value: 1,
+                  child: SizedBox(height: 100, width: 120, child: Text('Tall')),
+                ),
+              ],
+              orientation: OptionsOrientation.auto,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              onChanged: (_) {},
+            ),
+          ),
+        );
+
+        final row = tester.widget<Row>(
+          find.ancestor(of: find.text('Tall'), matching: find.byType(Row)).first,
+        );
+        expect(row.crossAxisAlignment, CrossAxisAlignment.start);
+
+        final radio = tester.getRect(find.byType(Radio<int?>));
+        final label = tester.getRect(find.byKey(const ValueKey('tall')));
+        expect(radio.top, moreOrLessEquals(label.top, epsilon: 0.5));
+      },
+    );
   });
 }
