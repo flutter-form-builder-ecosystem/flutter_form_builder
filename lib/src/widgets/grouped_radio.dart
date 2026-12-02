@@ -172,6 +172,14 @@ class GroupedRadio<T> extends StatefulWidget {
 
   final ControlAffinity controlAffinity;
 
+  /// How the control and the label are aligned vertically inside each option.
+  ///
+  /// Defaults to [CrossAxisAlignment.center]. Use [CrossAxisAlignment.start] to
+  /// keep the control at the top of the option when the label is taller than the
+  /// control, for example when the option's child shows a description or extra
+  /// content below its title.
+  final CrossAxisAlignment crossAxisAlignment;
+
   /// Applied to a [Container] wrapping each item if provided
   ///
   /// If the [orientation] is set to [OptionsOrientation.vertical] then
@@ -202,6 +210,7 @@ class GroupedRadio<T> extends StatefulWidget {
     this.wrapVerticalDirection = VerticalDirection.down,
     this.separator,
     this.controlAffinity = ControlAffinity.leading,
+    this.crossAxisAlignment = CrossAxisAlignment.center,
     this.itemDecoration,
   });
 
@@ -284,6 +293,7 @@ class _GroupedRadioState<T> extends State<GroupedRadio<T?>> {
       children: [
         Row(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: widget.crossAxisAlignment,
           children: [
             if (widget.controlAffinity == ControlAffinity.leading) control,
             Flexible(child: label),
