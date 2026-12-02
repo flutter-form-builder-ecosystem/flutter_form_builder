@@ -11,6 +11,14 @@ class FormBuilderRadioGroup<T> extends FormBuilderFieldDecoration<T> {
   final Color? focusColor;
   final Color? hoverColor;
   final ControlAffinity controlAffinity;
+
+  /// How the control and the label are aligned vertically inside each option.
+  ///
+  /// Defaults to [CrossAxisAlignment.center]. Use [CrossAxisAlignment.start] to
+  /// keep the control at the top of the option when the label is taller than the
+  /// control, for example when the option's child shows a description or extra
+  /// content below its title.
+  final CrossAxisAlignment crossAxisAlignment;
   final double wrapRunSpacing;
   final double wrapSpacing;
   final List<FormBuilderFieldOption<T>> options;
@@ -47,6 +55,7 @@ class FormBuilderRadioGroup<T> extends FormBuilderFieldDecoration<T> {
     super.errorBuilder,
     this.activeColor,
     this.controlAffinity = ControlAffinity.leading,
+    this.crossAxisAlignment = CrossAxisAlignment.center,
     this.disabled,
     this.focusColor,
     this.hoverColor,
@@ -77,6 +86,7 @@ class FormBuilderRadioGroup<T> extends FormBuilderFieldDecoration<T> {
                child: GroupedRadio<T>(
                  activeColor: activeColor,
                  controlAffinity: controlAffinity,
+                 crossAxisAlignment: crossAxisAlignment,
                  disabled: state.enabled
                      ? disabled
                      : options.map((option) => option.value).toList(),
