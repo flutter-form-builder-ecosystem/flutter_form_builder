@@ -219,5 +219,30 @@ void main() {
       await tester.pumpAndSettle();
       expect(changedValue, equals(null));
     });
+
+    testWidgets('passes crossAxisAlignment to the options', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        buildTestableFieldWidget(
+          FormBuilderRadioGroup<int>(
+            name: 'rgCrossAxisAlignment',
+            crossAxisAlignment: CrossAxisAlignment.start,
+            options: const [
+              FormBuilderFieldOption(
+                key: ValueKey('1'),
+                value: 1,
+                child: Text('One'),
+              ),
+            ],
+          ),
+        ),
+      );
+
+      final row = tester.widget<Row>(
+        find.ancestor(of: find.text('One'), matching: find.byType(Row)).first,
+      );
+      expect(row.crossAxisAlignment, CrossAxisAlignment.start);
+    });
   });
 }
