@@ -369,7 +369,9 @@ void main() {
         );
 
         final row = tester.widget<Row>(
-          find.ancestor(of: find.text('Tall'), matching: find.byType(Row)).first,
+          find
+              .ancestor(of: find.text('Tall'), matching: find.byType(Row))
+              .first,
         );
         expect(row.crossAxisAlignment, CrossAxisAlignment.start);
 
