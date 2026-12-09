@@ -66,6 +66,50 @@ void main() {
       expect(Focus.of(tester.element(widgetFinder)).hasFocus, true);
       expect(focusNode?.hasFocus, true);
     });
+    testWidgets('reset restores the controller text the field started with', (
+      tester,
+    ) async {
+      const textFieldName = 'text1';
+      final controller = TextEditingController(text: 'initial');
+      addTearDown(controller.dispose);
+      Widget build() => buildTestableFieldWidget(
+        FormBuilderTextField(name: textFieldName, controller: controller),
+      );
+
+      await tester.pumpWidget(build());
+      await tester.enterText(find.byType(TextField), 'typed');
+      await tester.pumpWidget(build());
+      expect(formKey.currentState!.fields[textFieldName]!.isDirty, isTrue);
+
+      formKey.currentState!.reset();
+      await tester.pump();
+
+      expect(controller.text, 'initial');
+      expect(formInstantValue(textFieldName), 'initial');
+      expect(formKey.currentState!.fields[textFieldName]!.isDirty, isFalse);
+    });
+    testWidgets('text set on the controller later is not the reset target', (
+      tester,
+    ) async {
+      const textFieldName = 'text1';
+      final controller = TextEditingController();
+      addTearDown(controller.dispose);
+      Widget build() => buildTestableFieldWidget(
+        FormBuilderTextField(name: textFieldName, controller: controller),
+      );
+
+      await tester.pumpWidget(build());
+      controller.text = 'loaded';
+      await tester.pumpWidget(build());
+      expect(formInstantValue(textFieldName), 'loaded');
+      expect(formKey.currentState!.fields[textFieldName]!.isDirty, isTrue);
+
+      formKey.currentState!.reset();
+      await tester.pump();
+
+      expect(controller.text, isEmpty);
+      expect(formInstantValue(textFieldName), isEmpty);
+    });
     testWidgets('forceErrorText should show error', (
       WidgetTester tester,
     ) async {
