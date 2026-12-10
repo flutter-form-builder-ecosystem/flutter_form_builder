@@ -12,7 +12,8 @@ class FormBuilderTextField extends FormBuilderFieldDecoration<String> {
   /// If null, this widget will create its own [TextEditingController].
   ///
   /// With a controller, `reset()` restores, and `isDirty` compares with, the
-  /// controller's text when the field was first built.
+  /// controller's text when the field was first built with it. A new
+  /// controller replaces the field's value with its text.
   final TextEditingController? controller;
 
   /// {@macro flutter.widgets.editableText.keyboardType}
@@ -578,6 +579,23 @@ class _FormBuilderTextFieldState
     //setting this to value instead of initialValue here is OK since we handle initial value in the parent class
     _controller = widget.controller ?? TextEditingController(text: value);
     _controller!.addListener(_handleControllerChanged);
+  }
+
+  @override
+  void didUpdateWidget(covariant FormBuilderTextField oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.controller == oldWidget.controller) return;
+    _controller!.removeListener(_handleControllerChanged);
+    if (oldWidget.controller == null) _controller!.dispose();
+    _controller = widget.controller ?? TextEditingController(text: value);
+    _controller!.addListener(_handleControllerChanged);
+    _initialControllerText = widget.controller?.text;
+    // After the frame: didChange calls FormBuilder.onChanged, which may setState.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final text = _effectiveController!.text;
+      if (text != value || isDirty != (text != initialValue)) didChange(text);
+    });
   }
 
   @override

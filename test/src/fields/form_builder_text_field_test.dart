@@ -110,6 +110,166 @@ void main() {
       expect(controller.text, isEmpty);
       expect(formInstantValue(textFieldName), isEmpty);
     });
+    testWidgets('a swapped controller is the new value and reset target', (
+      tester,
+    ) async {
+      const textFieldName = 'text1';
+      final controllerA = TextEditingController(text: 'A');
+      final controllerB = TextEditingController(text: 'B');
+      addTearDown(controllerA.dispose);
+      addTearDown(controllerB.dispose);
+      Widget build(TextEditingController controller) =>
+          buildTestableFieldWidget(
+            FormBuilderTextField(name: textFieldName, controller: controller),
+          );
+      FormBuilderFieldState field() =>
+          formKey.currentState!.fields[textFieldName]!;
+
+      await tester.pumpWidget(build(controllerA));
+      await tester.enterText(find.byType(TextField), 'typed');
+      formKey.currentState!.reset();
+      await tester.pump();
+      await tester.pumpWidget(build(controllerB));
+      expect(formInstantValue(textFieldName), 'B');
+      expect(field().isDirty, isFalse);
+
+      controllerB.text = 'new';
+      await tester.pump();
+      expect(formInstantValue(textFieldName), 'new');
+      expect(field().isDirty, isTrue);
+      controllerA.text = 'stale';
+      await tester.pump();
+      expect(formInstantValue(textFieldName), 'new');
+
+      formKey.currentState!.reset();
+      await tester.pump();
+      expect(controllerB.text, 'B');
+      expect(controllerA.text, 'stale');
+      expect(formInstantValue(textFieldName), 'B');
+    });
+    testWidgets('a field can gain and drop a controller', (tester) async {
+      const textFieldName = 'text1';
+      final controller = TextEditingController(text: 'given');
+      addTearDown(controller.dispose);
+      Widget build(TextEditingController? controller) =>
+          buildTestableFieldWidget(
+            FormBuilderTextField(name: textFieldName, controller: controller),
+          );
+
+      await tester.pumpWidget(build(null));
+      await tester.enterText(find.byType(TextField), 'typed');
+      await tester.pumpWidget(build(controller));
+      expect(formInstantValue(textFieldName), 'given');
+
+      await tester.pumpWidget(build(null));
+      expect(formKey.currentState!.fields[textFieldName]!.isDirty, isTrue);
+      await tester.enterText(find.byType(TextField), 'own');
+      expect(formInstantValue(textFieldName), 'own');
+      expect(controller.text, 'given');
+      expect(tester.takeException(), isNull);
+    });
+    testWidgets('a controller swap may rebuild the form from onChanged', (
+      tester,
+    ) async {
+      const textFieldName = 'text1';
+      final controllerA = TextEditingController(text: 'A');
+      final controllerB = TextEditingController(text: 'B');
+      addTearDown(controllerA.dispose);
+      addTearDown(controllerB.dispose);
+      var controller = controllerA;
+      var changes = 0;
+      late StateSetter setHost;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: StatefulBuilder(
+              builder: (context, setState) {
+                setHost = setState;
+                return FormBuilder(
+                  key: formKey,
+                  onChanged: () => setState(() => changes++),
+                  child: FormBuilderTextField(
+                    name: textFieldName,
+                    controller: controller,
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
+      );
+
+      setHost(() => controller = controllerB);
+      await tester.pump();
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+      expect(formInstantValue(textFieldName), 'B');
+      expect(changes, greaterThan(0));
+    });
+    testWidgets('a controller made in build does not rebuild in a loop', (
+      tester,
+    ) async {
+      var builds = 0;
+      late StateSetter setHost;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: StatefulBuilder(
+              builder: (context, setState) {
+                setHost = setState;
+                builds++;
+                return FormBuilder(
+                  key: formKey,
+                  onChanged: () => setState(() {}),
+                  child: FormBuilderTextField(
+                    name: 'text1',
+                    controller: TextEditingController(),
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
+      );
+
+      builds = 0;
+      setHost(() {});
+      await tester.pump();
+      await tester.pump();
+      await tester.pump();
+
+      expect(builds, 1);
+    });
+    testWidgets('a swapped controller text is validated and reported', (
+      tester,
+    ) async {
+      const textFieldName = 'text1';
+      final controllerA = TextEditingController(text: 'valid');
+      final controllerB = TextEditingController();
+      addTearDown(controllerA.dispose);
+      addTearDown(controllerB.dispose);
+      final reported = <String?>[];
+      Widget build(TextEditingController controller) =>
+          buildTestableFieldWidget(
+            FormBuilderTextField(
+              name: textFieldName,
+              controller: controller,
+              autovalidateMode: AutovalidateMode.always,
+              validator: (value) =>
+                  value == null || value.isEmpty ? 'required' : null,
+              onChanged: reported.add,
+            ),
+          );
+
+      await tester.pumpWidget(build(controllerA));
+      expect(find.text('required'), findsNothing);
+      await tester.pumpWidget(build(controllerB));
+      await tester.pump();
+
+      expect(find.text('required'), findsOneWidget);
+      expect(reported, ['']);
+    });
     testWidgets('forceErrorText should show error', (
       WidgetTester tester,
     ) async {
